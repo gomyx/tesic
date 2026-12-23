@@ -1,21 +1,15 @@
 # tesic
 
-tesic is a Python utility that inspects email addresses and headers for message id issues and returns a precise exit code.
+The tesic CLI checks the Msg-ID field of incoming mail and signals the verdict through its process status.
 
-tesic - message id for email addresses and headers, in Python
+tesic: a Msg-ID field validator for mail
 
-
-## Links
-
-- [Releases](https://github.com/gomyx/tesic/releases) and [wiki](https://github.com/gomyx/tesic/wiki)
-
-## Running it
+## How to invoke
 
 ```sh
 python -m tesic sample.email
 ```
-
-From code:
+As a library:
 
 ```python
 from main import run
@@ -23,60 +17,58 @@ from main import run
 code = run(["--fail-fast", "sample.email"])
 raise SystemExit(code)
 ```
+Return codes: 0 all good, 1 problems, 2 input not readable.
 
-Exit codes: 0 clean, 1 findings, 2 unreadable input.
+## Why it exists
 
-## Motivation
+Some context: an address can be well formed while no inbox sits behind it. Header lines also have to wrap before reaching 998 characters.
 
-Background. A valid syntax says nothing about whether the mailbox exists. On top of that, header lines must be folded under 998 characters.
-
-## Getting it
+## Setup
 
 ```sh
 pip install git+https://github.com/gomyx/tesic
 ```
+One stdlib-only file for Python 3.10+.
 
-Single file, standard library only. Works on Python 3.10 or newer.
+## Checks performed
 
-## What it catches
+- A name shown beside an address needs quotation marks if it has commas.
+- Non-ASCII addresses only work when every hop handles SMTPUTF8.
+- The standard treats the part before @ as case-sensitive, though real systems rarely do.
+- Many mail hosts, but not every one, accept the user+tag form.
 
-- Display names with commas must be quoted.
-- Internationalized addresses need SMTPUTF8 support end to end.
-- The local part is case-sensitive by spec but almost never in practice.
-- Plus addressing (user+tag) is supported by many providers but not all.
+## Command options
 
-## Flags
-
-| Option | Effect |
+| Switch | Behaviour |
 |---|---|
-| `--limit N` | inspect at most N addresss |
-| `--write` | save a repaired copy as <input>.fixed |
-| `--silent` | suppress output; rely on the exit code |
-| `--format ndjson` | one JSON object per finding |
-| `--fail-fast` | stop at the first finding |
+| `--limit N` | examine no more than N addresses |
+| `--write` | save repairs to <input>.fixed |
+| `--silent` | mute; rely on return code |
+| `--format ndjson` | one JSON record per problem |
+| `--fail-fast` | halt on the earliest problem |
 
-## Known gaps
+## Limitations
 
-Speed is secondary to correct, repeatable results.
+Accuracy and repeatability come ahead of raw speed.
 
-## Questions
+## Common queries
 
-**Is the ordering deterministic?**
-Findings are ordered by position, then by rule name.
+**Is report order repeatable?**
+Results are sorted by location first and rule name second.
 
-**Will it modify my email addresses and headers?**
-No. `--write` creates a separate file and leaves the original alone.
+**Does it alter my source mail data?**
+It does not. With `--write`, output goes to a new file and the source stays untouched.
 
 
-## Helping out
+## Contributing
 
-If it mis-reports something, attach the input; that is all I need.
+Spotted a wrong result? Send the file that triggered it; nothing else is required.
 
-## Notes on email addresses and headers
+## Background on mail addresses and headers
 
-A valid syntax says nothing about whether the mailbox exists. Header lines must be folded under 998 characters. Display names with commas must be quoted. Internationalized addresses need SMTPUTF8 support end to end. The local part is case-sensitive by spec but almost never in practice. Plus addressing (user+tag) is supported by many providers but not all.
+An address can be well formed while no inbox sits behind it. Header lines have to wrap before reaching 998 characters. Shown names with commas need quotation marks. Non-ASCII addresses require SMTPUTF8 along the whole route. The standard treats the part before @ as case-sensitive, though real systems rarely do. Many mail hosts, but not every one, accept the user+tag form.
 
-## Sample output
+## Example output
 
 ```
 tesic [repair] address #1: a valid syntax says nothing about whether the mailbox exists
@@ -88,15 +80,18 @@ tesic [note] address #6: plus addressing (user+tag) is supported by many provide
 tesic [note] address #7: a valid syntax says nothing about whether the mailbox exists
 tesic [note] address #8: header lines must be folded under 998 characters
 ```
+## How it is tested
 
-## Tests
+In tests/, each check has a sample and expected report, compared exactly. Every repaired defect adds one.
 
-Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. A fixed bug gets a new fixture.
+## Design decisions
 
-## Choices made
+Results come out sorted and repeatable. Checking is rigorous unless you relax it with switches. Results use stdout, errors stderr.
 
-Output is ordered and reproducible. Strict by default, with flags to loosen. Findings go to stdout, diagnostics to stderr.
+## Release history
 
-## History
+- v0.1.0: first tagged version.
 
-- v0.1.0: initial tagged release.
+## Further reading
+
+- [Downloads](https://github.com/gomyx/tesic/releases) plus the [project wiki](https://github.com/gomyx/tesic/wiki)
